@@ -183,6 +183,7 @@ export function friendlyError(e) {
     'auth/email-already-in-use': 'An account with this email already exists. Try signing in.',
     'auth/weak-password': 'The password must be at least 6 characters.',
     'auth/operation-not-allowed': 'This sign-in method is not switched on in Firebase yet (see README).',
+    'auth/admin-restricted-operation': 'Anonymous sign-in is not switched on in Firebase yet (see README).',
     'auth/network-request-failed': 'No internet connection. Please try again.',
     'permission-denied': 'That action is not allowed.',
     unavailable: 'No internet connection. Please try again.',
