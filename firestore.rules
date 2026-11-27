@@ -1,0 +1,108 @@
+rules_version = '2';
+
+// Security rules for Lantern Circle.
+// Paste this whole file into Firebase console → Firestore Database → Rules → Publish.
+//
+// Who is who:
+//   - Survivors sign in anonymously (no name, no email).
+//   - Helpers sign in with email and must be APPROVED by an admin
+//     (admin sets volunteers/{uid}.approved = true in the console).
+//   - A case ID works like a secret key: only someone who knows it can open that case.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() { return request.auth != null; }
+    function isAnon() { return signedIn() && request.auth.token.firebase.sign_in_provider == 'anonymous'; }
+    function volPath() { return /databases/$(database)/documents/volunteers/$(request.auth.uid); }
+    function isApproved() { return signedIn() && !isAnon() && exists(volPath()) && get(volPath()).data.approved == true; }
+    function myRole() { return get(volPath()).data.role; }
+    function isStaff() { return isApproved() && myRole() == 'staff'; }
+
+    // ---------- Helper profiles ----------
+    match /volunteers/{uid} {
+      allow read: if signedIn() && request.auth.uid == uid;
+
+      // Anyone can apply, but never as already-approved.
+      allow create: if signedIn() && !isAnon() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['displayName', 'role', 'kind', 'languages', 'available', 'approved', 'createdAt'])
+        && request.resource.data.approved == false
+        && request.resource.data.available == false
+        && request.resource.data.role in ['peer', 'professional', 'staff']
+        && request.resource.data.displayName is string
+        && request.resource.data.displayName.size() > 0
+        && request.resource.data.displayName.size() <= 30
+        && request.resource.data.languages is list
+        && request.resource.data.createdAt == request.time;
+
+      // Helpers may only switch their own availability on/off.
+      allow update: if signedIn() && request.auth.uid == uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['available'])
+        && request.resource.data.available is bool;
+    }
+
+    // ---------- Requests and reports ----------
+    match /cases/{caseId} {
+      // Opening one case needs its ID.
+      allow get: if signedIn();
+
+      // Browsing the list of cases is for approved helpers only.
+      // Urgent reports are listed for triage staff only.
+      allow list: if isApproved()
+        && (resource.data.type in ['peer', 'professional']
+            || resource.data.helperUid == request.auth.uid
+            || isStaff());
+
+      // Survivors create cases. A case can never be overwritten.
+      allow create: if isAnon()
+        && request.resource.data.keys().hasOnly(['type', 'kind', 'language', 'area', 'when', 'details', 'status', 'helperUid', 'helperName', 'createdAt'])
+        && ((request.resource.data.type == 'urgent' && request.resource.data.status == 'triage')
+            || (request.resource.data.type in ['peer', 'professional'] && request.resource.data.status == 'matching'))
+        && request.resource.data.helperUid == null
+        && request.resource.data.helperName == null
+        && (request.resource.data.details == null || request.resource.data.details.size() <= 2000)
+        && (request.resource.data.area == null || request.resource.data.area.size() <= 100)
+        && request.resource.data.createdAt == request.time;
+
+      // An approved helper with the right role accepts an open case. Only once: first one wins.
+      allow update: if isApproved()
+        && resource.data.status in ['matching', 'triage']
+        && (myRole() == resource.data.type || myRole() == 'staff')
+        && request.resource.data.status == 'accepted'
+        && request.resource.data.helperUid == request.auth.uid
+        && request.resource.data.helperName is string
+        && request.resource.data.acceptedAt == request.time
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'helperUid', 'helperName', 'acceptedAt']);
+
+      // ---------- Private chat for one case ----------
+      match /messages/{msgId} {
+        function theCase() { return get(/databases/$(database)/documents/cases/$(caseId)).data; }
+
+        // The survivor (who knows the case ID) and the one helper who accepted it.
+        allow read: if isAnon() || (signedIn() && theCase().helperUid == request.auth.uid);
+
+        allow create: if signedIn()
+          && request.resource.data.keys().hasOnly(['from', 'name', 'text', 'createdAt'])
+          && request.resource.data.text is string
+          && request.resource.data.text.size() > 0
+          && request.resource.data.text.size() <= 2000
+          && request.resource.data.createdAt == request.time
+          && ((isAnon() && request.resource.data.from == 'victim')
+              || (request.resource.data.from == 'helper' && theCase().helperUid == request.auth.uid));
+      }
+    }
+
+    // ---------- Survivor peer circle ----------
+    match /peer/{msgId} {
+      allow read: if isAnon() || isApproved();
+      allow create: if (isAnon() || isApproved())
+        && request.resource.data.keys().hasOnly(['uid', 'pseudonym', 'text', 'createdAt'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.pseudonym is string
+        && request.resource.data.pseudonym.size() <= 40
+        && request.resource.data.text is string
+        && request.resource.data.text.size() > 0
+        && request.resource.data.text.size() <= 1000
+        && request.resource.data.createdAt == request.time;
+    }
+  }
+}

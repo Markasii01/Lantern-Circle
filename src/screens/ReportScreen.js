@@ -7,7 +7,7 @@ import { colors, font } from '../theme';
 const WHEN = ['Within days', 'Within weeks', 'Not sure'];
 
 // Report a girl at risk. Only goes to human triage staff (slide 12).
-export default function ReportScreen({ onBack, onQuickExit, onSubmit }) {
+export default function ReportScreen({ onBack, onQuickExit, onSubmit, busy }) {
   const [area, setArea] = useState('');
   const [when, setWhen] = useState(WHEN[2]);
   const [details, setDetails] = useState('');
@@ -37,7 +37,7 @@ export default function ReportScreen({ onBack, onQuickExit, onSubmit }) {
         style={[input, { minHeight: 110, textAlignVertical: 'top' }]}
       />
 
-      <Button variant="urgent" label="Send to triage staff" disabled={!area.trim()} onPress={() => onSubmit({ area, when, details })} />
+      <Button variant="urgent" label={busy ? 'Sending…' : 'Send to triage staff'} disabled={!area.trim() || busy} onPress={() => onSubmit({ area, when, details })} />
     </Screen>
   );
 }

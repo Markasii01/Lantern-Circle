@@ -5,8 +5,15 @@ import { colors, font, spacing } from '../theme';
 import { statusText } from './HomeScreen';
 
 // Shows where a request is in the flow: sent → matching → accepted.
+// Updates live: the moment a real helper accepts, this screen changes.
 export default function StatusScreen({ request, onBack, onQuickExit, onChat }) {
-  if (!request) return null;
+  if (!request) {
+    return (
+      <Screen title="Your request" onBack={onBack} onQuickExit={onQuickExit}>
+        <Muted>Loading your case…</Muted>
+      </Screen>
+    );
+  }
   const urgent = request.type === 'urgent';
   const steps = urgent
     ? ['Report received', 'Verifying with triage staff', 'Handed to the right channel']
@@ -48,14 +55,14 @@ export default function StatusScreen({ request, onBack, onQuickExit, onChat }) {
       <Card style={{ backgroundColor: request.status === 'accepted' ? colors.successLight : colors.primaryLight, borderColor: 'transparent' }}>
         <Text style={{ fontWeight: '700', color: colors.text }}>{statusText(request)}</Text>
         {request.status === 'escalated' && (
-          <Muted>If nobody answers in time, we automatically ask more helpers, then staff. You are not forgotten.</Muted>
+          <Muted>Helpers who speak other languages can now see your request too, and staff are next. You are not forgotten. You can close the app and come back later with your case ID.</Muted>
         )}
         {urgent && request.status === 'accepted' && (
           <Muted>A trained person has verified your report. Police are never sent automatically by the app.</Muted>
         )}
       </Card>
 
-      {!urgent && request.status === 'accepted' && <Button label={`Message ${request.helper.split(' ')[0]}`} onPress={onChat} />}
+      {!urgent && request.status === 'accepted' && <Button label={`Message ${request.helperName.split(' ')[0]}`} onPress={onChat} />}
       <Button variant="secondary" label="Back to home" onPress={onBack} />
     </Screen>
   );

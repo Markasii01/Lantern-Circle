@@ -4,7 +4,7 @@ import { Screen, Button, Card, Muted } from '../components';
 import { colors, font, spacing } from '../theme';
 
 // First screen: explains privacy in plain words before anything else.
-export default function WelcomeScreen({ onContinue }) {
+export default function WelcomeScreen({ onContinue, onHelper, busy }) {
   return (
     <Screen>
       <View style={{ alignItems: 'center', marginTop: spacing.lg, gap: spacing.sm }}>
@@ -22,11 +22,18 @@ export default function WelcomeScreen({ onContinue }) {
       </Card>
 
       <Muted style={{ textAlign: 'center' }}>
-        This is a student prototype (USIU-Africa), not a live service. In an emergency, call 999 or the
-        free child helpline 116.
+        A USIU-Africa student project. In an emergency, call 999 or the free child helpline 116.
       </Muted>
 
-      <Button label="Get started" onPress={onContinue} />
+      <Button label={busy ? 'Connecting…' : 'Get started'} disabled={busy} onPress={onContinue} />
+
+      <Text
+        onPress={onHelper}
+        accessibilityRole="link"
+        style={{ textAlign: 'center', color: colors.textMuted, fontSize: font.small, marginTop: spacing.md }}
+      >
+        Volunteer or staff? Helper sign in ›
+      </Text>
     </Screen>
   );
 }

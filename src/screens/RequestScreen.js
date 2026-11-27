@@ -3,7 +3,7 @@ import { Screen, OptionCard, Label, Chips, Button, Muted } from '../components';
 import { HELP_TYPES, LANGUAGES, PROFESSIONAL_KINDS } from '../data';
 
 // Step-by-step form: what help → (which professional) → language → send.
-export default function RequestScreen({ onBack, onQuickExit, onSubmit }) {
+export default function RequestScreen({ onBack, onQuickExit, onSubmit, busy }) {
   const [type, setType] = useState(null);
   const [kind, setKind] = useState(PROFESSIONAL_KINDS[0]);
   const [language, setLanguage] = useState(LANGUAGES[0]);
@@ -35,8 +35,8 @@ export default function RequestScreen({ onBack, onQuickExit, onSubmit }) {
       <Muted>We will not ask your name. You will get a case ID to follow your request.</Muted>
 
       <Button
-        label="Send request"
-        disabled={!type}
+        label={busy ? 'Sending…' : 'Send request'}
+        disabled={!type || busy}
         onPress={() => onSubmit({ type, kind: type === 'professional' ? kind : null, language })}
       />
     </Screen>

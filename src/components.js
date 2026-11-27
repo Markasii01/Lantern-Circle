@@ -1,6 +1,6 @@
 // Small reusable building blocks used by every screen.
 import React from 'react';
-import { Pressable, StyleSheet, Text, View, ScrollView } from 'react-native';
+import { Pressable, StyleSheet, Text, TextInput, View, ScrollView } from 'react-native';
 import { colors, spacing, radius, font } from './theme';
 
 // A screen wrapper: header with back button + "Quick exit", then scrollable content.
@@ -106,6 +106,54 @@ export function Chips({ options, value, onChange }) {
   );
 }
 
+// Like Chips, but several can be picked (e.g. languages a helper speaks).
+export function MultiChips({ options, values, onChange }) {
+  const toggle = (opt) => onChange(values.includes(opt) ? values.filter((v) => v !== opt) : [...values, opt]);
+  return (
+    <View style={styles.chips}>
+      {options.map((opt) => {
+        const active = values.includes(opt);
+        return (
+          <Pressable
+            key={opt}
+            onPress={() => toggle(opt)}
+            accessibilityRole="checkbox"
+            accessibilityState={{ checked: active }}
+            style={[styles.chip, active && styles.chipActive]}
+          >
+            <Text style={[styles.chipText, active && { color: colors.white }]}>{active ? '✓ ' : ''}{opt}</Text>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
+// A labelled text box.
+export function Field({ label, style, ...props }) {
+  return (
+    <View style={{ gap: spacing.xs }}>
+      {label ? <Label>{label}</Label> : null}
+      <TextInput
+        placeholderTextColor={colors.textMuted}
+        style={[styles.card, { fontSize: font.body, color: colors.text, paddingVertical: 14 }, style]}
+        {...props}
+      />
+    </View>
+  );
+}
+
+// Red message at the bottom of the screen. Tap to close.
+export function ErrorBanner({ message, onClose }) {
+  if (!message) return null;
+  return (
+    <Pressable onPress={onClose} accessibilityRole="alert" style={styles.errorBanner}>
+      <Text style={{ color: colors.white, fontWeight: '700', fontSize: font.body }}>{message}</Text>
+      <Text style={{ color: colors.white, opacity: 0.8, fontSize: font.small }}>Tap to close</Text>
+    </Pressable>
+  );
+}
+
 export function Label({ children }) {
   return <Text style={styles.label}>{children}</Text>;
 }
@@ -172,4 +220,14 @@ export const styles = StyleSheet.create({
   },
   chipActive: { backgroundColor: colors.primary, borderColor: colors.primary },
   chipText: { fontWeight: '600', color: colors.text },
+  errorBanner: {
+    position: 'absolute',
+    left: spacing.md,
+    right: spacing.md,
+    bottom: spacing.lg,
+    backgroundColor: colors.urgent,
+    borderRadius: radius.md,
+    padding: spacing.md,
+    gap: 2,
+  },
 });

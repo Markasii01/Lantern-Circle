@@ -1,5 +1,4 @@
-// Static content and demo data for the prototype.
-// In the real system this would come from the Django REST API.
+// Static content plus the small rules that decide who sees which request.
 
 export const HELP_TYPES = [
   {
@@ -21,16 +20,6 @@ export const HELP_TYPES = [
 export const PROFESSIONAL_KINDS = ['Therapist', 'Doctor', 'Legal aid'];
 
 export const LANGUAGES = ['English', 'Kiswahili', 'Maa', 'Somali'];
-
-// Steps shown on the request-status screen (slide 11 of the pitch).
-export const REQUEST_STEPS = ['Request sent', 'Matching helpers', 'Helper accepted'];
-
-// Demo volunteers that "accept" requests in the simulation.
-export const DEMO_HELPERS = {
-  peer: ['Amani (peer volunteer)', 'Neema (peer volunteer)'],
-  professional: ['Dr. W. (verified doctor)', 'J. (verified therapist)', 'K. (legal aid)'],
-  urgent: ['Triage desk (verified staff)'],
-};
 
 export const LEARN_TOPICS = [
   {
@@ -65,12 +54,66 @@ export const LEARN_TOPICS = [
   },
 ];
 
-// Random, anonymous case ID like "LC-7K2Q9". No names are ever needed.
+// Helper roles a volunteer can apply for. An admin checks and approves each one.
+export const ROLES = [
+  { id: 'peer', label: 'Peer volunteer' },
+  { id: 'professional', label: 'Professional' },
+  { id: 'staff', label: 'Triage staff' },
+];
+
+// How long a request waits before more people are asked.
+export const ESCALATE_AFTER_MS = 10 * 60 * 1000; // 10 min → any language / any professional
+export const STAFF_AFTER_MS = 30 * 60 * 1000; // 30 min → triage staff see it too
+
+// Firestore timestamps → milliseconds (a just-sent item may not have one yet).
+export function millis(ts) {
+  return ts && ts.toMillis ? ts.toMillis() : Date.now();
+}
+
+// The status a survivor sees. "escalated" is worked out from the time waited.
+export function computeStatus(c, now) {
+  if (c.status !== 'matching') return c.status;
+  return now - millis(c.createdAt) > ESCALATE_AFTER_MS ? 'escalated' : 'matching';
+}
+
+// Should this open request be shown to this helper right now?
+// First choice: same role, same language (and same kind of professional).
+// After ESCALATE_AFTER_MS anyone with the role sees it; after STAFF_AFTER_MS staff do too.
+export function isForMe(c, profile, now) {
+  const waited = now - millis(c.createdAt);
+  if (profile.role === 'staff') return c.type === 'urgent' || waited > STAFF_AFTER_MS;
+  if (c.type !== profile.role || c.status !== 'matching') return false;
+  if (waited > ESCALATE_AFTER_MS) return true;
+  if (profile.role === 'professional' && c.kind !== profile.kind) return false;
+  return (profile.languages || []).includes(c.language);
+}
+
+// What survivors see as the helper's name, e.g. "Amani (peer volunteer)".
+export function helperLabel(profile) {
+  if (profile.role === 'professional') return `${profile.displayName} (verified ${String(profile.kind).toLowerCase()})`;
+  if (profile.role === 'staff') return `${profile.displayName} (triage staff)`;
+  return `${profile.displayName} (peer volunteer)`;
+}
+
+// Random, anonymous case ID like "LC-7K2Q-9MXA". No names are ever needed.
+// The ID is also the key to the case, so it is long enough that nobody can guess it.
 export function makeCaseId() {
   const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-  let id = '';
-  for (let i = 0; i < 5; i++) id += chars[Math.floor(Math.random() * chars.length)];
-  return `LC-${id}`;
+  const pick = () => chars[Math.floor(Math.random() * chars.length)];
+  let a = '';
+  let b = '';
+  for (let i = 0; i < 4; i++) {
+    a += pick();
+    b += pick();
+  }
+  return `LC-${a}-${b}`;
+}
+
+// Tidy up what someone types when looking up their case: "lc 7k2q 9mxa" → "LC-7K2Q-9MXA".
+export function normalizeCaseId(text) {
+  const raw = text.toUpperCase().replace(/[^A-Z0-9]/g, '').replace(/^LC/, '');
+  if (raw.length !== 8) return null;
+  return `LC-${raw.slice(0, 4)}-${raw.slice(4)}`;
 }
 
 // Random pseudonym for peer chat, e.g. "Quiet Lantern 42".
