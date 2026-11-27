@@ -9,15 +9,15 @@ import { initializeAuth, inMemoryPersistence } from 'firebase/auth';
 import { getFirestore } from 'firebase/firestore';
 
 const firebaseConfig = {
-  apiKey: 'PASTE_API_KEY',
-  authDomain: 'PASTE_PROJECT_ID.firebaseapp.com',
-  projectId: 'PASTE_PROJECT_ID',
-  storageBucket: 'PASTE_PROJECT_ID.appspot.com',
-  messagingSenderId: 'PASTE_SENDER_ID',
-  appId: 'PASTE_APP_ID',
+  apiKey: 'AIzaSyBT8-kmDM0RHgyw0RSPmSei6-08XR72DPY',
+  authDomain: 'lantern-circle.firebaseapp.com',
+  projectId: 'lantern-circle',
+  storageBucket: 'lantern-circle.firebasestorage.app',
+  messagingSenderId: '575476265632',
+  appId: '1:575476265632:web:3b704401640de169fd4fc5',
 };
 
-// True once the placeholders above have been replaced.
+// True once the placeholders above have been replaced (they have been for the lantern-circle project).
 export const firebaseReady = !firebaseConfig.apiKey.startsWith('PASTE');
 
 export let auth = null;
