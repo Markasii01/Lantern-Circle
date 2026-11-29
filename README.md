@@ -63,6 +63,16 @@ an approved helper on the other.
 - **"That action is not allowed"** → the rules from `firestore.rules` were not published, or the helper is not approved yet.
 - **"This sign-in method is not switched on"** → enable Anonymous and Email/Password in Authentication.
 
+## Live web version
+**<https://lantern-circle.web.app>** — opens on any phone or computer, nothing to install.
+
+To publish changes (in the project folder):
+```bash
+npx expo export --platform web
+npx firebase-tools deploy --only hosting --project lantern-circle
+```
+The first time, sign in with `npx firebase-tools login`. Settings are in [`firebase.json`](firebase.json).
+
 ## Features
 | Screen | What it does |
 |---|---|
