@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
-import { TextInput } from 'react-native';
-import { Screen, Card, Label, Chips, Button, Muted } from '../components';
+import { Text, TextInput, View } from 'react-native';
+import { Screen, Card, Label, Chips, Button, Muted, IconBubble } from '../components';
 import { styles } from '../components';
-import { colors, font } from '../theme';
+import { colors, font, spacing } from '../theme';
 
 const WHEN = ['Within days', 'Within weeks', 'Not sure'];
 
@@ -14,10 +14,16 @@ export default function ReportScreen({ onBack, onQuickExit, onSubmit, busy }) {
 
   return (
     <Screen title="Report a girl at risk" onBack={onBack} onQuickExit={onQuickExit}>
-      <Card style={{ backgroundColor: colors.urgentLight, borderColor: colors.urgent }}>
+      <Card style={{ backgroundColor: colors.urgentLight, borderColor: '#F0C2BB', gap: spacing.sm }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
+          <IconBubble icon="🚨" tone="urgent" size={40} />
+          <Text style={{ flex: 1, fontWeight: '800', color: colors.urgent, fontSize: font.body }}>
+            In danger right now? Call 999 or 116 (free).
+          </Text>
+        </View>
         <Muted style={{ color: colors.text }}>
-          🚨 If she is in danger right now, call 999 or the free child helpline 116. Your report here is
-          read by verified staff, who decide the next safe step. You stay anonymous.
+          Your report is read only by verified staff, who decide the next safe step. Police are never sent
+          automatically. You stay anonymous.
         </Muted>
       </Card>
 
@@ -42,7 +48,4 @@ export default function ReportScreen({ onBack, onQuickExit, onSubmit, busy }) {
   );
 }
 
-const input = [
-  styles.card,
-  { fontSize: font.body, color: colors.text, paddingVertical: 14 },
-];
+const input = styles.input;

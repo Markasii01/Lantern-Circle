@@ -1,8 +1,8 @@
 import React from 'react';
-import { Text, View } from 'react-native';
-import { Screen, Card, Muted, Button, Label } from '../components';
+import { Pressable, Text, View } from 'react-native';
+import { Screen, Card, Muted, Button, Label, NightCard, Glow } from '../components';
 import { ROLES } from '../data';
-import { colors, font, spacing } from '../theme';
+import { colors, font, radius, spacing } from '../theme';
 
 // The helper side. Real, approved helpers switch themselves "available",
 // see requests matched to their role and languages, and the first to accept takes the case.
@@ -24,13 +24,17 @@ export default function VolunteerScreen({ profile, queue, myCases, onToggleAvail
 
   if (!profile.approved) {
     return (
-      <Screen title={`Hi ${profile.displayName}`}>
-        <Muted>{about}</Muted>
-        <Card style={{ backgroundColor: colors.primaryLight, borderColor: 'transparent', gap: spacing.sm }}>
-          <Text style={{ fontWeight: '800', color: colors.text, fontSize: font.body }}>⏳ Waiting for approval</Text>
+      <Screen>
+        <View style={{ alignItems: 'center', gap: spacing.sm }}>
+          <Glow size={150} icon="⏳" />
+          <Text style={{ fontSize: font.title + 2, fontWeight: '800', color: colors.text }}>Thank you, {profile.displayName}</Text>
+          <Muted style={{ textAlign: 'center' }}>{about}</Muted>
+        </View>
+        <Card style={{ gap: spacing.sm }}>
+          <Text style={{ fontWeight: '800', color: colors.text, fontSize: font.body }}>Waiting for approval</Text>
           <Muted>
-            Thank you for applying. The Lantern Circle team will check your details. Once you are approved,
-            requests will appear here. This page updates by itself.
+            The Lantern Circle team checks every helper before they can see any request, to keep survivors safe.
+            Once you are approved, requests will appear here. This page updates by itself.
           </Muted>
         </Card>
         <Button variant="secondary" label="Sign out" onPress={onSignOut} />
@@ -40,51 +44,65 @@ export default function VolunteerScreen({ profile, queue, myCases, onToggleAvail
 
   const isStaff = profile.role === 'staff';
   const active = myCases.filter((c) => c.status === 'accepted');
+  const on = profile.available;
 
   return (
-    <Screen title={`Hi ${profile.displayName}`}>
-      <Muted>{about}</Muted>
+    <Screen>
+      <NightCard>
+        <Text style={{ color: colors.primaryLight, fontSize: font.small, fontWeight: '800', letterSpacing: 1.2 }}>HELPER DASHBOARD</Text>
+        <Text style={{ color: colors.white, fontSize: font.title + 2, fontWeight: '800' }}>Hi {profile.displayName}</Text>
+        <Text style={{ color: '#E9DCCF', fontSize: font.small + 1 }}>{about}</Text>
 
-      <Card
-        style={{
-          backgroundColor: profile.available ? colors.successLight : colors.card,
-          borderColor: profile.available ? colors.success : colors.border,
-          gap: spacing.sm,
-        }}
-      >
-        <Text style={{ fontWeight: '800', color: colors.text, fontSize: font.body }}>
-          {profile.available ? '🟢 You are available' : '⚪ You are offline'}
-        </Text>
-        <Muted>
-          {profile.available
-            ? 'New requests that match you will appear below.'
-            : 'Go available when you have time to reply. Only available helpers are shown requests.'}
-        </Muted>
-        <Button
-          variant={profile.available ? 'secondary' : 'primary'}
-          label={profile.available ? 'Go offline' : 'Go available'}
-          disabled={busy}
-          onPress={() => onToggleAvailable(!profile.available)}
-        />
-      </Card>
+        <Pressable
+          onPress={() => !busy && onToggleAvailable(!on)}
+          accessibilityRole="switch"
+          accessibilityState={{ checked: on, disabled: busy }}
+          style={{
+            marginTop: spacing.sm,
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: spacing.md,
+            backgroundColor: on ? 'rgba(46,125,91,0.25)' : 'rgba(255,255,255,0.08)',
+            borderRadius: radius.md,
+            padding: spacing.md,
+            opacity: busy ? 0.6 : 1,
+          }}
+        >
+          <View style={{ width: 52, height: 30, borderRadius: 15, backgroundColor: on ? colors.success : '#6E625A', padding: 3, alignItems: on ? 'flex-end' : 'flex-start' }}>
+            <View style={{ width: 24, height: 24, borderRadius: 12, backgroundColor: colors.white }} />
+          </View>
+          <View style={{ flex: 1 }}>
+            <Text style={{ color: colors.white, fontWeight: '800', fontSize: font.body }}>{on ? 'You are available' : 'You are offline'}</Text>
+            <Text style={{ color: '#E9DCCF', fontSize: font.small }}>
+              {on ? 'Matched requests appear below instantly.' : 'Tap to go available when you have time.'}
+            </Text>
+          </View>
+        </Pressable>
 
-      {profile.available && (
+        <View style={{ flexDirection: 'row', gap: spacing.sm, marginTop: spacing.xs }}>
+          <Stat n={on ? queue.length : '–'} label="waiting" />
+          <Stat n={active.length} label="my cases" />
+        </View>
+      </NightCard>
+
+      {on && (
         <>
-          <Label>Waiting for a helper ({queue.length})</Label>
+          <Label>Waiting for a helper</Label>
           {queue.length === 0 && (
-            <Card>
-              <Muted>No one is waiting right now. Keep the app open — new requests appear here instantly.</Muted>
+            <Card style={{ alignItems: 'center', gap: spacing.xs, paddingVertical: spacing.lg }}>
+              <Text style={{ fontSize: 28 }}>🌙</Text>
+              <Muted style={{ textAlign: 'center' }}>No one is waiting right now. Keep the app open — new requests appear here instantly.</Muted>
             </Card>
           )}
           {queue.map((r) => {
             const urgent = r.type === 'urgent';
             return (
-              <Card key={r.id} style={{ gap: spacing.sm, borderColor: urgent ? colors.urgent : colors.border }}>
-                <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-                  <Text style={{ fontWeight: '800', fontSize: font.body, color: colors.text }}>{r.id}</Text>
-                  <Text style={{ color: urgent ? colors.urgent : colors.primaryDark, fontWeight: '700' }}>
-                    {urgent ? 'URGENT REPORT' : r.type === 'peer' ? 'Peer support' : r.kind}
+              <Card key={r.id} style={{ gap: spacing.sm, borderLeftWidth: 5, borderLeftColor: urgent ? colors.urgent : colors.primary }}>
+                <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: spacing.sm }}>
+                  <Text style={{ fontWeight: '800', fontSize: font.body, color: colors.text, letterSpacing: 0.5 }}>
+                    {r.id}
                   </Text>
+                  <Tag urgent={urgent}>{urgent ? 'URGENT REPORT' : r.type === 'peer' ? 'Peer support' : r.kind}</Tag>
                 </View>
                 {urgent ? (
                   <>
@@ -108,15 +126,17 @@ export default function VolunteerScreen({ profile, queue, myCases, onToggleAvail
         </>
       )}
 
-      <Label>My cases ({active.length})</Label>
+      <Label>My cases</Label>
       {active.length === 0 && (
         <Card>
           <Muted>Cases you accept will stay here so you can keep talking.</Muted>
         </Card>
       )}
       {active.map((c) => (
-        <Card key={c.id} style={{ gap: spacing.sm }}>
-          <Text style={{ fontWeight: '700', color: colors.text }}>{c.id}</Text>
+        <Card key={c.id} style={{ gap: spacing.sm, borderLeftWidth: 5, borderLeftColor: colors.success }}>
+          <Text style={{ fontWeight: '800', color: colors.text, letterSpacing: 0.5 }}>
+            {c.id}
+          </Text>
           <Muted>
             {c.type === 'urgent' ? `Report · ${c.area} · ${c.when}` : `${c.type === 'peer' ? 'Peer support' : c.kind} · ${c.language}`}
           </Muted>
@@ -137,6 +157,23 @@ export default function VolunteerScreen({ profile, queue, myCases, onToggleAvail
 
       <Button variant="secondary" label="Sign out" onPress={onSignOut} />
     </Screen>
+  );
+}
+
+function Stat({ n, label }) {
+  return (
+    <View style={{ flex: 1, backgroundColor: 'rgba(255,255,255,0.08)', borderRadius: radius.sm, paddingVertical: 10, alignItems: 'center' }}>
+      <Text style={{ color: colors.white, fontSize: font.title, fontWeight: '800' }}>{n}</Text>
+      <Text style={{ color: '#E9DCCF', fontSize: font.small }}>{label}</Text>
+    </View>
+  );
+}
+
+function Tag({ urgent, children }) {
+  return (
+    <View style={{ backgroundColor: urgent ? colors.urgentLight : colors.primaryLight, borderRadius: radius.pill, paddingVertical: 4, paddingHorizontal: 10 }}>
+      <Text style={{ color: urgent ? colors.urgent : colors.primaryDark, fontWeight: '800', fontSize: font.small - 1 }}>{children}</Text>
+    </View>
   );
 }
 
