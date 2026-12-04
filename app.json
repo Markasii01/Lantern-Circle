@@ -10,6 +10,7 @@
       "supportsTablet": true
     },
     "android": {
+      "package": "com.lanterncircle.app",
       "adaptiveIcon": {
         "backgroundColor": "#FFF4E5",
         "foregroundImage": "./assets/android-icon-foreground.png",
